@@ -14,7 +14,8 @@ class _EncryptedColumn(TypeDecorator):
     # Bytes in the DB. The owning ``table.column``, captured when the column
     # attaches to its table, is the envelope AAD.
     impl = LargeBinary
-    cache_ok = True
+    # SQLAlchemy reads cache_ok from the concrete class, never from a base:
+    # each type below sets it, or its statements leave the compiled cache.
 
     _aad = ""
 
@@ -51,6 +52,8 @@ class Secret:
 
 
 class EncryptedText(_EncryptedColumn):
+    cache_ok = True
+
     def process_bind_param(self, value: Any, dialect: Any) -> bytes:
         # Assignment takes a plain str; a Secret carried over from another
         # column re-encrypts under this column's AAD via its plaintext. An
@@ -91,6 +94,8 @@ class SecretBytes:
 
 
 class EncryptedBytes(_EncryptedColumn):
+    cache_ok = True
+
     def process_bind_param(self, value: Any, dialect: Any) -> bytes:
         # Assignment takes plain bytes; a SecretBytes carried over from
         # another column re-encrypts under this column's AAD via its
@@ -158,6 +163,8 @@ class SecretsMapping(Mutable, MutableMapping):
 
 
 class EncryptedJson(_EncryptedColumn):
+    cache_ok = True
+
     def process_bind_param(self, value: Any, dialect: Any) -> bytes:
         # A plain dict arrives from mapped_column's default=dict; everything
         # else is a SecretsMapping. dict() re-reads the mapping, so a value

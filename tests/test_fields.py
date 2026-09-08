@@ -1,7 +1,16 @@
+import warnings
+
 import pytest
 from sqlalchemy import select, text
 
-from sqlalchemy_encrypted_field import SecretDecryptError, configure, utils
+from sqlalchemy_encrypted_field import (
+    EncryptedBytes,
+    EncryptedJson,
+    EncryptedText,
+    SecretDecryptError,
+    configure,
+    utils,
+)
 from tests.conftest import Note, Other, key
 
 _TOKEN = "lin_secret_value"
@@ -136,3 +145,12 @@ def test_json_non_dict_assignment_is_rejected():
 
     with pytest.raises(ValueError, match="dict"):
         note.data = "plaintext"
+
+
+@pytest.mark.parametrize("column", [EncryptedText, EncryptedBytes, EncryptedJson])
+def test_each_column_type_produces_a_cache_key(column):
+    # SQLAlchemy reads cache_ok from the concrete class. An unset flag warns
+    # and keeps every statement that binds the type out of the compiled cache.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert column()._static_cache_key
